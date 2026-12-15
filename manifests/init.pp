@@ -48,7 +48,7 @@
 #   }
 #
 # @param version
-#   The headscale version to install, e.g. '0.29.3'. Used to build the
+#   The headscale version to install, e.g. '0.29.8'. Used to build the
 #   download URL for the 'deb' and 'binary' install methods; ignored for
 #   'package' (use package_ensure to pin a distribution package).
 # @param install_method

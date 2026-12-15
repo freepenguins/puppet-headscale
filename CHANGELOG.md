@@ -6,6 +6,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-15
+
+Forked from miharp-headscale 0.1.1 as freepenguins-headscale.
+
+### Added
+
+- Puppet 7 support (`>= 7.0.0 < 9.0.0`); tested on Puppet 7.34 and 8.10.
+- `release_checksums`: the official release files' SHA-256 by version,
+  with headscale 0.29.8's in the module data, so downloads are verified by
+  default.
+
+### Changed
+
+- headscale 0.29.8 is the default `version` (was 0.29.3).
+- PDK 3.4.0 scaffolding (pdk-templates 3.8.0) instead of voxpupuli-test;
+  the Beaker acceptance suite and GitHub workflows are dropped.
+- puppetlabs-stdlib `>= 9.0.0 < 10.0.0`; puppetlabs-yumrepo_core added
+  as a dependency (`headscale::repo`).
+
 ## [0.1.1] - 2026-09-15
 
 ### Added

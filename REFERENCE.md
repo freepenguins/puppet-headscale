@@ -85,6 +85,7 @@ The following parameters are available in the `headscale` class:
 * [`install_method`](#-headscale--install_method)
 * [`download_url`](#-headscale--download_url)
 * [`download_checksum`](#-headscale--download_checksum)
+* [`release_checksums`](#-headscale--release_checksums)
 * [`download_options`](#-headscale--download_options)
 * [`install_dir`](#-headscale--install_dir)
 * [`binary_path`](#-headscale--binary_path)
@@ -155,11 +156,11 @@ The following parameters are available in the `headscale` class:
 
 Data type: `String[1]`
 
-The headscale version to install, e.g. '0.29.3'. Used to build the
+The headscale version to install, e.g. '0.29.8'. Used to build the
 download URL for the 'deb' and 'binary' install methods; ignored for
 'package' (use package_ensure to pin a distribution package).
 
-Default value: `'0.29.3'`
+Default value: `'0.29.8'`
 
 ##### <a name="-headscale--install_method"></a>`install_method`
 
@@ -188,10 +189,22 @@ Default value: `undef`
 Data type: `Optional[Pattern[/\A[0-9a-f]{64}\z/]]`
 
 SHA-256 checksum of the downloaded .deb or binary, from the
-`checksums.txt` of the release. Verified when set; the download is
-not checksummed otherwise.
+`checksums.txt` of the release. Overrides release_checksums; needed
+for a download_url mirror. Without either, the download is not
+checksummed.
 
 Default value: `undef`
+
+##### <a name="-headscale--release_checksums"></a>`release_checksums`
+
+Data type: `Hash[String[1], Hash[String[1], Pattern[/\A[0-9a-f]{64}\z/]]]`
+
+SHA-256 of the official release files, by version and file name
+(`headscale_<version>_linux_<arch>[.deb]`), from each release's
+`checksums.txt`. The module data has the default version's; add a
+version's entries when raising `version` from Hiera.
+
+Default value: `{}`
 
 ##### <a name="-headscale--download_options"></a>`download_options`
 
@@ -741,3 +754,4 @@ Data type: `Boolean`
 Whether the service starts on boot.
 
 Default value: `true`
+

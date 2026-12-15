@@ -1,11 +1,8 @@
 # puppet-headscale
 
-[![CI](https://github.com/miharp/puppet-headscale/actions/workflows/ci.yml/badge.svg)](https://github.com/miharp/puppet-headscale/actions/workflows/ci.yml)
-[![OpenVox compatible](https://img.shields.io/badge/OpenVox-%3E%3D%208.0-orange.svg)](https://voxpupuli.org/openvox/)
-[![License](https://img.shields.io/github/license/miharp/puppet-headscale)](https://github.com/miharp/puppet-headscale/blob/main/LICENSE)
-
-[![Puppet Forge](https://img.shields.io/puppetforge/v/miharp/headscale)](https://forge.puppet.com/modules/miharp/headscale)
-[![Puppet Forge downloads](https://img.shields.io/puppetforge/dt/miharp/headscale)](https://forge.puppet.com/modules/miharp/headscale)
+A fork of [miharp-headscale](https://github.com/miharp/puppet-headscale)
+0.1.1 by Michael Harp, published as `freepenguins-headscale` with Puppet 7
+support. See [Upgrading from miharp-headscale](#upgrading-from-miharp-headscale).
 
 ## Table of Contents
 
@@ -14,6 +11,7 @@
 1. [Usage](#usage)
 1. [Reference](#reference)
 1. [Limitations](#limitations)
+1. [Upgrading from miharp-headscale](#upgrading-from-miharp-headscale)
 1. [Development](#development)
 
 ## Description
@@ -168,17 +166,20 @@ class { 'headscale':
 `version` selects the release for the `deb` and `binary` install
 methods and defaults to a recent release. Raising it downloads the new
 release and restarts the service; binary installs keep the previous
-binary in `install_dir` for rollback. `download_checksum` verifies the
-download against the SHA-256 from the release's `checksums.txt`:
+binary in `install_dir` for rollback. Downloads are checked against the
+SHA-256 from the release's `checksums.txt`: the module data has the
+default version's sums in `release_checksums`, so when raising `version`
+add the new release's entries in Hiera (they merge with the module's):
 
-```puppet
-class { 'headscale':
-  version           => '0.29.3',
-  download_checksum => '4f5b...e1a2',
-  server_url        => 'https://headscale.example.com',
-  dns_base_domain   => 'tailnet.example.com',
-}
+```yaml
+headscale::version: '0.30.0'
+headscale::release_checksums:
+  '0.30.0':
+    headscale_0.30.0_linux_amd64.deb: '<sha256 from checksums.txt>'
 ```
+
+`download_checksum` overrides it for a single file, and is the only
+check for a `download_url` mirror.
 
 For `install_method => 'package'`, pin with `package_ensure` instead.
 
@@ -209,9 +210,10 @@ bundle exec rake strings:generate:reference
 
 * Debian 12/13, Ubuntu 22.04/24.04, the RedHat family (RHEL, Rocky,
   AlmaLinux, Oracle Linux, CentOS Stream) 9/10 and Arch Linux, on amd64
-  and arm64 (the architectures headscale publishes releases for). Arch
-  Linux is covered by the unit tests only; there is no Beaker image for
-  it, so the acceptance suite does not run there.
+  and arm64 (the architectures headscale publishes releases for), with
+  Puppet 7 and 8. This fork is covered by unit tests only (Puppet 7.34
+  and 8.10); upstream ran Beaker acceptance tests on Debian 12 and
+  AlmaLinux 9 for 0.1.1.
 * headscale only publishes `.deb` packages; the RedHat family defaults
   to the release binary. The COPR repository used with `manage_repo`
   is maintained by the community and can lag behind upstream releases.
@@ -230,51 +232,35 @@ bundle exec rake strings:generate:reference
   connection settings (`database_postgres`); it does not create the
   database.
 
+## Upgrading from miharp-headscale
+
+The classes, parameters and their defaults are miharp-headscale 0.1.1's,
+except:
+
+* Puppet 7 (>= 7.0.0 < 9.0.0) is supported; puppetlabs-stdlib must be
+  9.x.
+* The default `version` is 0.29.8, and downloads are verified against
+  the release's SHA-256 by default (`release_checksums`).
+
+Replace `mod 'miharp-headscale'` with `freepenguins-headscale` in the
+Puppetfile; the class names and Hiera keys (`headscale::*`) stay the same.
+
 ## Development
 
-Pull requests welcome on
-[GitHub](https://github.com/miharp/puppet-headscale). Run the unit test
-suite and static checks with:
+Run the unit tests, lint and validation with PDK 3.4.0, or with Bundler:
 
 ```console
 bundle install
-bundle exec rake validate lint check rubocop
+bundle exec rake syntax lint metadata_lint rubocop
 bundle exec rake spec
+PUPPET_GEM_VERSION='~> 8.10.0' bundle exec rake spec   # Puppet 8
 ```
 
-or, without a local Ruby, with the
-[voxbox](https://github.com/voxpupuli/container-voxbox) container:
+Upstream's Beaker acceptance suite (voxpupuli-acceptance) isn't carried
+over.
 
-```console
-docker run --rm -v "$PWD:/repo" ghcr.io/voxpupuli/voxbox:8 spec
-```
+## Credits
 
-Acceptance tests use [Beaker](https://github.com/voxpupuli/beaker) via
-[voxpupuli-acceptance](https://github.com/voxpupuli/voxpupuli-acceptance),
-following the [OpenVox acceptance testing
-guide](https://docs.openvoxproject.org/ecosystem/latest/devkit/acceptance_testing.html).
-They apply the module to a systemd container, verify idempotency, probe
-the health endpoint and the CLI, and check that a policy change reloads
-rather than restarts the service:
-
-```console
-BEAKER_SETFILE=debian12-64 BEAKER_PUPPET_COLLECTION=openvox8 bundle exec rake beaker
-BEAKER_SETFILE=almalinux9-64 BEAKER_PUPPET_COLLECTION=openvox8 bundle exec rake beaker
-```
-
-Set `HEADSCALE_INSTALL_METHOD=binary` to exercise the binary install
-method on a Debian-family host as well.
-
-On Apple Silicon use the arm64 images instead (headscale publishes arm64
-releases, and the amd64 base images cannot be pulled through the Docker
-API on an arm64 host):
-
-```console
-BEAKER_SETFILE=debian12-AARCH64 BEAKER_PUPPET_COLLECTION=openvox8 bundle exec rake beaker
-BEAKER_SETFILE=almalinux9-AARCH64 BEAKER_PUPPET_COLLECTION=openvox8 bundle exec rake beaker
-```
-
-CI runs the same checks through the
-[voxpupuli/gha-puppet](https://github.com/voxpupuli/gha-puppet) reusable
-workflow, which builds its acceptance matrix from `metadata.json` and
-tests against the OpenVox 8 collection.
+Written by Michael Harp as
+[miharp-headscale](https://github.com/miharp/puppet-headscale)
+(Apache-2.0); maintained here by freepenguins.
