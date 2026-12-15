@@ -13,6 +13,8 @@ Forked from miharp-headscale 0.1.1 as freepenguins-headscale.
 ### Added
 
 - Puppet 7 support (`>= 7.0.0 < 9.0.0`); tested on Puppet 7.34 and 8.10.
+- `users`: headscale users to create if missing, with an optional
+  display name and email.
 - `release_checksums`: the official release files' SHA-256 by version,
   with headscale 0.29.8's in the module data, so downloads are verified by
   default.

@@ -17,6 +17,7 @@
 * `headscale::policy`: Renders the policy file and reloads headscale when it changes
 * `headscale::repo`: Manages the community COPR yum repository for headscale
 * `headscale::service`: Manages the headscale service
+* `headscale::users`: Creates headscale users that don't exist yet
 
 ## Classes
 
@@ -147,6 +148,7 @@ The following parameters are available in the `headscale` class:
 * [`taildrop_enabled`](#-headscale--taildrop_enabled)
 * [`node_auto_update_enabled`](#-headscale--node_auto_update_enabled)
 * [`override_options`](#-headscale--override_options)
+* [`users`](#-headscale--users)
 * [`service_manage`](#-headscale--service_manage)
 * [`service_name`](#-headscale--service_name)
 * [`service_ensure`](#-headscale--service_ensure)
@@ -720,6 +722,24 @@ Data type: `Hash[String[1], Data]`
 A hash deep-merged over the configuration this module generates,
 for any setting without a dedicated parameter, e.g. `oidc` or
 `tuning`.
+
+Default value: `{}`
+
+##### <a name="-headscale--users"></a>`users`
+
+Data type:
+
+```puppet
+Hash[Pattern[/\A[a-z0-9][a-z0-9._-]*\z/], Struct[{
+        Optional[display_name] => String[1],
+        Optional[email]        => Pattern[/\A[^@\s]+@[^@\s]+\z/],
+  }]]
+```
+
+headscale users to create if missing (with `headscale users create`),
+by name, each with an optional `display_name` and `email`. Users are
+never changed or removed. Needs the service running (service_manage
+and service_ensure 'running').
 
 Default value: `{}`
 

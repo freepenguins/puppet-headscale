@@ -139,6 +139,20 @@ class { 'headscale':
 Set `policy_mode => 'database'` to manage the policy with
 `headscale policy set` instead.
 
+### Users
+
+`users` creates headscale users (tailnet owners) that don't exist yet,
+through the running server's CLI, after the service. They're never
+changed or removed:
+
+```yaml
+headscale::users:
+  ops: {}
+  svc.backup:
+    display_name: 'Backup service'
+    email: 'backup@example.com'
+```
+
 ### Settings without a parameter
 
 `override_options` is deep-merged over the generated configuration, so
@@ -239,6 +253,7 @@ except:
 
 * Puppet 7 (>= 7.0.0 < 9.0.0) is supported; puppetlabs-stdlib must be
   9.x.
+* `users` creates headscale users.
 * The default `version` is 0.29.8, and downloads are verified against
   the release's SHA-256 by default (`release_checksums`).
 

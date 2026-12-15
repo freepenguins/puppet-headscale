@@ -222,6 +222,11 @@
 #   A hash deep-merged over the configuration this module generates,
 #   for any setting without a dedicated parameter, e.g. `oidc` or
 #   `tuning`.
+# @param users
+#   headscale users to create if missing (with `headscale users create`),
+#   by name, each with an optional `display_name` and `email`. Users are
+#   never changed or removed. Needs the service running (service_manage
+#   and service_ensure 'running').
 # @param service_manage
 #   Whether to manage the headscale service at all.
 # @param service_name
@@ -297,6 +302,10 @@ class headscale (
   Boolean $taildrop_enabled = true,
   Boolean $node_auto_update_enabled = false,
   Hash[String[1], Data] $override_options = {},
+  Hash[Pattern[/\A[a-z0-9][a-z0-9._-]*\z/], Struct[{
+        Optional[display_name] => String[1],
+        Optional[email]        => Pattern[/\A[^@\s]+@[^@\s]+\z/],
+  }]] $users = {},
   Boolean $service_manage = true,
   String[1] $service_name = 'headscale',
   Stdlib::Ensure::Service $service_ensure = 'running',
@@ -307,6 +316,7 @@ class headscale (
   contain headscale::config
   contain headscale::policy
   contain headscale::service
+  contain headscale::users
 
   Class['headscale::repo']
   -> Class['headscale::install']
@@ -319,4 +329,7 @@ class headscale (
   # The policy file is ordered before the service and its reload after
   # it inside headscale::policy; neither notifies the service.
   Class['headscale::install'] -> Class['headscale::policy']
+
+  # The CLI needs the running server.
+  Class['headscale::service'] -> Class['headscale::users']
 }
