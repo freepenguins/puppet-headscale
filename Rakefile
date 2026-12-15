@@ -1,31 +1,18 @@
 # frozen_string_literal: true
 
-begin
-  require 'voxpupuli/test/rake'
-rescue LoadError
-  # voxpupuli-test is only available in the test gem group
-end
+require 'bundler'
+require 'puppet_litmus/rake_tasks' if Gem.loaded_specs.key? 'puppet_litmus'
+require 'puppetlabs_spec_helper/rake_tasks'
+require 'puppet-syntax/tasks/puppet-syntax'
+require 'puppet-strings/tasks' if Gem.loaded_specs.key? 'puppet-strings'
 
-# configure_beaker installs the module on the test host with its
-# dependencies resolved from metadata.json, so the beaker task needs no
-# fixtures:prep prerequisite (which would need a local puppet binary).
-begin
-  require 'voxpupuli/acceptance/rake'
-rescue LoadError
-  # voxpupuli-acceptance is only available in the system_tests gem group
-end
+PuppetLint.configuration.send('disable_relative')
+PuppetLint.configuration.send('disable_80chars')
+PuppetLint.configuration.send('disable_140chars')
+PuppetLint.configuration.send('disable_class_inherits_from_params_class')
+PuppetLint.configuration.send('disable_autoloader_layout')
+PuppetLint.configuration.send('disable_documentation')
+PuppetLint.configuration.send('disable_single_quote_string_with_variables')
+PuppetLint.configuration.fail_on_warnings = true
+PuppetLint.configuration.ignore_paths = [".vendor/**/*.pp", ".bundle/**/*.pp", "pkg/**/*.pp", "spec/**/*.pp", "tests/**/*.pp", "types/**/*.pp", "vendor/**/*.pp"]
 
-begin
-  require 'puppet-strings/tasks'
-rescue LoadError
-  # openvox-strings is only available in the development gem group
-end
-
-begin
-  require 'voxpupuli/release/rake_tasks'
-rescue LoadError
-  # voxpupuli-release is only available in the release gem group
-else
-  GCGConfig.user = 'miharp'
-  GCGConfig.project = 'puppet-headscale'
-end

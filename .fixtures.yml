@@ -1,8 +1,17 @@
+# This file can be used to install module dependencies for unit testing
+# See https://github.com/puppetlabs/puppetlabs_spec_helper#using-fixtures for details
 ---
 fixtures:
   forge_modules:
-    stdlib: puppetlabs/stdlib
-    archive: puppet/archive
-    # yumrepo left Puppet core; real agents get it with the AIO package,
-    # but gem-based unit tests need it declared.
-    yumrepo_core: puppetlabs/yumrepo_core
+    # 9.x is the stdlib line that supports both Puppet 7 and Puppet 8.
+    stdlib:
+      repo: "puppetlabs/stdlib"
+      ref: "9.7.0"
+    # 8.1.0 is the newest archive that still supports Puppet 7.
+    archive:
+      repo: "puppet/archive"
+      ref: "8.1.0"
+    # Puppet's agent packages ship yumrepo; the puppet gem doesn't since 6.0.
+    yumrepo_core:
+      repo: "puppetlabs/yumrepo_core"
+      ref: "2.1.0"
