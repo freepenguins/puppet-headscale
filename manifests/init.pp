@@ -63,8 +63,14 @@
 #   GitHub release asset for `version` and the node's architecture.
 # @param download_checksum
 #   SHA-256 checksum of the downloaded .deb or binary, from the
-#   `checksums.txt` of the release. Verified when set; the download is
-#   not checksummed otherwise.
+#   `checksums.txt` of the release. Overrides release_checksums; needed
+#   for a download_url mirror. Without either, the download is not
+#   checksummed.
+# @param release_checksums
+#   SHA-256 of the official release files, by version and file name
+#   (`headscale_<version>_linux_<arch>[.deb]`), from each release's
+#   `checksums.txt`. The module data has the default version's; add a
+#   version's entries when raising `version` from Hiera.
 # @param download_options
 #   Extra options for the download command (curl). The default retries
 #   transient failures, which GitHub's release downloads produce now and
@@ -225,10 +231,11 @@
 # @param service_enable
 #   Whether the service starts on boot.
 class headscale (
-  String[1] $version = '0.29.3',
+  String[1] $version = '0.29.8',
   Enum['deb', 'binary', 'package'] $install_method = 'binary',
   Optional[Stdlib::HTTPUrl] $download_url = undef,
   Optional[Pattern[/\A[0-9a-f]{64}\z/]] $download_checksum = undef,
+  Hash[String[1], Hash[String[1], Pattern[/\A[0-9a-f]{64}\z/]]] $release_checksums = {},
   Array[String[1]] $download_options = ['--retry', '3', '--retry-delay', '5'],
   Stdlib::Absolutepath $install_dir = '/opt/headscale',
   Stdlib::Absolutepath $binary_path = '/usr/bin/headscale',

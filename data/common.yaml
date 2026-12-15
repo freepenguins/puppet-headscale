@@ -1,4 +1,14 @@
 ---
 # OS-specific parameter defaults belong in this hierarchy; static
 # defaults stay inline in manifests/init.pp.
-{}
+headscale::release_checksums:
+  # From the v0.29.8 release's checksums.txt (github.com/juanfont/headscale).
+  '0.29.8':
+    headscale_0.29.8_linux_amd64: '4f55dc066924bdc234a4b300c7330df4fbd89d42ba180176b6335d4a3c19759b'
+    headscale_0.29.8_linux_amd64.deb: '11033dcbf681ff0d143fa1f4f9360ac69fe87d52e09228d4bd51c5d68577be50'
+    headscale_0.29.8_linux_arm64: '0b02e6f23e0fc3cbe679f9fd3abf9933f6c579e1cb7fca94e2d921d15948b755'
+    headscale_0.29.8_linux_arm64.deb: '9b81f14bd06486b2dc4b9eb3ef05e6df693cb6c0cbcf052fa09a1e05fd458b3d'
+# Versions added in an environment's Hiera add to the module's.
+lookup_options:
+  headscale::release_checksums:
+    merge: hash

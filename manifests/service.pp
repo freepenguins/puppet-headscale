@@ -13,10 +13,10 @@ class headscale::service {
         group   => 'root',
         mode    => '0644',
         content => epp('headscale/headscale.service.epp', {
-          'binary_path' => $headscale::binary_path,
-          'user'        => $headscale::user,
-          'group'       => $headscale::group,
-          'data_dir'    => $headscale::data_dir,
+            'binary_path' => $headscale::binary_path,
+            'user'        => $headscale::user,
+            'group'       => $headscale::group,
+            'data_dir'    => $headscale::data_dir,
         }),
         notify  => Service[$headscale::service_name],
       }

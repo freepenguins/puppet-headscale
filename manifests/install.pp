@@ -16,7 +16,20 @@ class headscale::install {
 
   $release_url = "https://github.com/juanfont/headscale/releases/download/v${version}"
 
-  $checksum_type = $headscale::download_checksum ? {
+  # The release's own checksum (release_checksums) applies only to the
+  # GitHub download; a download_url mirror needs download_checksum.
+  $file = $headscale::install_method ? {
+    'deb'   => "headscale_${version}_linux_${arch}.deb",
+    default => "headscale_${version}_linux_${arch}",
+  }
+  $checksum = $headscale::download_checksum ? {
+    undef   => $headscale::download_url ? {
+      undef   => $headscale::release_checksums.dig($version, $file),
+      default => undef,
+    },
+    default => $headscale::download_checksum,
+  }
+  $checksum_type = $checksum ? {
     undef   => 'none',
     default => 'sha256',
   }
@@ -48,7 +61,7 @@ class headscale::install {
 
       archive { $deb_path:
         source           => pick($headscale::download_url, "${release_url}/${deb_file}"),
-        checksum         => $headscale::download_checksum,
+        checksum         => $checksum,
         checksum_type    => $checksum_type,
         download_options => $headscale::download_options,
         extract          => false,
@@ -107,7 +120,7 @@ class headscale::install {
 
       archive { $versioned_binary:
         source           => pick($headscale::download_url, "${release_url}/${binary_file}"),
-        checksum         => $headscale::download_checksum,
+        checksum         => $checksum,
         checksum_type    => $checksum_type,
         download_options => $headscale::download_options,
         extract          => false,

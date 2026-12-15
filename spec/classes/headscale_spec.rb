@@ -22,30 +22,30 @@ describe 'headscale' do
       it { is_expected.to contain_class('headscale::service') }
 
       it 'orders install, config and service' do
-        expect(subject).to contain_class('headscale::install').that_comes_before('Class[headscale::config]')
-        expect(subject).to contain_class('headscale::config').that_notifies('Class[headscale::service]')
-        expect(subject).to contain_class('headscale::install').that_notifies('Class[headscale::service]')
+        is_expected.to contain_class('headscale::install').that_comes_before('Class[headscale::config]')
+        is_expected.to contain_class('headscale::config').that_notifies('Class[headscale::service]')
+        is_expected.to contain_class('headscale::install').that_notifies('Class[headscale::service]')
       end
 
       it 'orders the policy after the install without notifying the service' do
-        expect(subject).to contain_class('headscale::policy').that_requires('Class[headscale::install]')
-        expect(subject).not_to contain_class('headscale::policy').that_notifies('Class[headscale::service]')
+        is_expected.to contain_class('headscale::policy').that_requires('Class[headscale::install]')
+        is_expected.not_to contain_class('headscale::policy').that_notifies('Class[headscale::service]')
       end
 
       it { is_expected.not_to contain_yumrepo('headscale') }
 
       it do
-        expect(subject).to contain_file('/etc/headscale')
+        is_expected.to contain_file('/etc/headscale')
           .with(ensure: 'directory', owner: 'root', group: 'headscale', mode: '0750')
       end
 
       it do
-        expect(subject).to contain_file('/var/lib/headscale')
+        is_expected.to contain_file('/var/lib/headscale')
           .with(ensure: 'directory', owner: 'headscale', group: 'headscale', mode: '0750')
       end
 
       it do
-        expect(subject).to contain_file('/etc/headscale/config.yaml')
+        is_expected.to contain_file('/etc/headscale/config.yaml')
           .with(ensure: 'file', owner: 'root', group: 'headscale', mode: '0640', show_diff: false)
       end
 
@@ -83,8 +83,8 @@ describe 'headscale' do
 
       it 'configures no policy file by default' do
         expect(headscale_config['policy']).to eq('mode' => 'file', 'path' => '')
-        expect(subject).not_to contain_file('/etc/headscale/policy.hujson')
-        expect(subject).not_to contain_exec('headscale-reload-policy')
+        is_expected.not_to contain_file('/etc/headscale/policy.hujson')
+        is_expected.not_to contain_exec('headscale-reload-policy')
       end
 
       it { is_expected.not_to contain_key('oidc') }
@@ -99,7 +99,7 @@ describe 'headscale' do
         it { expect(headscale_config['policy']).to eq('mode' => 'file', 'path' => '/etc/headscale/policy.hujson') }
 
         it 'renders the policy as JSON and reloads the service on change' do
-          expect(subject).to contain_file('/etc/headscale/policy.hujson')
+          is_expected.to contain_file('/etc/headscale/policy.hujson')
             .with(ensure: 'file', owner: 'root', group: 'headscale', mode: '0640')
             .that_comes_before('Class[headscale::service]')
             .that_notifies('Exec[headscale-reload-policy]')
@@ -108,7 +108,7 @@ describe 'headscale' do
         end
 
         it 'reloads after the service, only an instance older than the policy file' do
-          expect(subject).to contain_exec('headscale-reload-policy')
+          is_expected.to contain_exec('headscale-reload-policy')
             .with(command: 'systemctl reload headscale', provider: 'shell', refreshonly: true)
             .that_requires('Class[headscale::service]')
           onlyif = catalogue.resource('exec', 'headscale-reload-policy')[:onlyif]
@@ -212,36 +212,37 @@ describe 'headscale' do
         it { is_expected.to contain_group('headscale').with_system(true) }
 
         it do
-          expect(subject).to contain_user('headscale')
+          is_expected.to contain_user('headscale')
             .with(system: true, gid: 'headscale', home: '/var/lib/headscale', shell: '/usr/sbin/nologin')
         end
 
         it { is_expected.to contain_file('/opt/headscale').with_ensure('directory') }
 
-        it 'downloads the versioned binary without a checksum by default' do
-          expect(subject).to contain_archive('/opt/headscale/headscale_0.29.3_linux_amd64')
-            .with(source: 'https://github.com/juanfont/headscale/releases/download/v0.29.3/headscale_0.29.3_linux_amd64',
-                  checksum_type: 'none', extract: false,
+        it 'downloads the versioned binary and checks the release\'s SHA-256' do
+          is_expected.to contain_archive('/opt/headscale/headscale_0.29.8_linux_amd64')
+            .with(source: 'https://github.com/juanfont/headscale/releases/download/v0.29.8/headscale_0.29.8_linux_amd64',
+                  checksum: '4f55dc066924bdc234a4b300c7330df4fbd89d42ba180176b6335d4a3c19759b',
+                  checksum_type: 'sha256', extract: false,
                   download_options: ['--retry', '3', '--retry-delay', '5'])
             .that_requires('File[/opt/headscale]')
         end
 
         it do
-          expect(subject).to contain_file('/opt/headscale/headscale_0.29.3_linux_amd64')
+          is_expected.to contain_file('/opt/headscale/headscale_0.29.8_linux_amd64')
             .with(ensure: 'file', owner: 'root', group: 'root', mode: '0755')
-            .that_requires('Archive[/opt/headscale/headscale_0.29.3_linux_amd64]')
+            .that_requires('Archive[/opt/headscale/headscale_0.29.8_linux_amd64]')
         end
 
         it do
-          expect(subject).to contain_file('/usr/bin/headscale')
-            .with(ensure: 'link', target: '/opt/headscale/headscale_0.29.3_linux_amd64')
+          is_expected.to contain_file('/usr/bin/headscale')
+            .with(ensure: 'link', target: '/opt/headscale/headscale_0.29.8_linux_amd64')
         end
 
         it { is_expected.to contain_file('/var/lib/headscale').that_requires('User[headscale]') }
         it { is_expected.to contain_file('/etc/headscale').that_requires('User[headscale]') }
 
         it 'manages the systemd unit' do
-          expect(subject).to contain_file('/etc/systemd/system/headscale.service')
+          is_expected.to contain_file('/etc/systemd/system/headscale.service')
             .with(ensure: 'file', owner: 'root', group: 'root', mode: '0644')
             .that_notifies('Service[headscale]')
           content = catalogue.resource('file', '/etc/systemd/system/headscale.service')[:content]
@@ -258,8 +259,8 @@ describe 'headscale' do
         context 'with a different version' do
           let(:params) { super().merge(version: '0.30.0') }
 
-          it { is_expected.to contain_archive('/opt/headscale/headscale_0.30.0_linux_amd64') }
-          it { is_expected.not_to contain_archive('/opt/headscale/headscale_0.29.3_linux_amd64') }
+          it { is_expected.to contain_archive('/opt/headscale/headscale_0.30.0_linux_amd64').with(checksum: nil, checksum_type: 'none') }
+          it { is_expected.not_to contain_archive('/opt/headscale/headscale_0.29.8_linux_amd64') }
           it { is_expected.to contain_file('/usr/bin/headscale').with_target('/opt/headscale/headscale_0.30.0_linux_amd64') }
         end
 
@@ -267,7 +268,7 @@ describe 'headscale' do
           let(:params) { super().merge(download_checksum: 'a' * 64) }
 
           it do
-            expect(subject).to contain_archive('/opt/headscale/headscale_0.29.3_linux_amd64')
+            is_expected.to contain_archive('/opt/headscale/headscale_0.29.8_linux_amd64')
               .with(checksum: 'a' * 64, checksum_type: 'sha256')
           end
         end
@@ -275,13 +276,16 @@ describe 'headscale' do
         context 'with download_options' do
           let(:params) { super().merge(download_options: ['--retry', '10']) }
 
-          it { is_expected.to contain_archive('/opt/headscale/headscale_0.29.3_linux_amd64').with_download_options(['--retry', '10']) }
+          it { is_expected.to contain_archive('/opt/headscale/headscale_0.29.8_linux_amd64').with_download_options(['--retry', '10']) }
         end
 
         context 'with download_url' do
           let(:params) { super().merge(download_url: 'https://mirror.example.com/headscale') }
 
-          it { is_expected.to contain_archive('/opt/headscale/headscale_0.29.3_linux_amd64').with_source('https://mirror.example.com/headscale') }
+          it 'doesn\'t apply the release\'s checksum to a mirror' do
+            is_expected.to contain_archive('/opt/headscale/headscale_0.29.8_linux_amd64')
+              .with(source: 'https://mirror.example.com/headscale', checksum: nil, checksum_type: 'none')
+          end
         end
 
         context 'with manage_user => false' do
@@ -297,8 +301,8 @@ describe 'headscale' do
           let(:facts) { os_facts.merge(os: os_facts[:os].merge('architecture' => 'aarch64')) }
 
           it do
-            expect(subject).to contain_archive('/opt/headscale/headscale_0.29.3_linux_arm64')
-              .with_source('https://github.com/juanfont/headscale/releases/download/v0.29.3/headscale_0.29.3_linux_arm64')
+            is_expected.to contain_archive('/opt/headscale/headscale_0.29.8_linux_arm64')
+              .with_source('https://github.com/juanfont/headscale/releases/download/v0.29.8/headscale_0.29.8_linux_arm64')
           end
         end
 
@@ -314,13 +318,13 @@ describe 'headscale' do
 
         it { is_expected.to compile.with_all_deps }
         it { is_expected.to contain_package('headscale').with_ensure('installed') }
-        it { is_expected.not_to contain_archive('/var/tmp/headscale_0.29.3_linux_amd64.deb') }
+        it { is_expected.not_to contain_archive('/var/tmp/headscale_0.29.8_linux_amd64.deb') }
         it { is_expected.not_to contain_user('headscale') }
         it { is_expected.to contain_file('/var/lib/headscale').that_requires('Package[headscale]') }
         it { is_expected.not_to contain_file('/etc/systemd/system/headscale.service') }
 
         it 'opens data_dir in the packaged unit via a drop-in' do
-          expect(subject).to contain_file('/etc/systemd/system/headscale.service.d/puppet.conf')
+          is_expected.to contain_file('/etc/systemd/system/headscale.service.d/puppet.conf')
             .with_content(%r{^ReadWritePaths=/var/lib/headscale$})
             .that_notifies('Service[headscale]')
         end
@@ -338,7 +342,7 @@ describe 'headscale' do
             it { is_expected.to compile.with_all_deps }
 
             it do
-              expect(subject).to contain_yumrepo('headscale')
+              is_expected.to contain_yumrepo('headscale')
                 .with(baseurl: 'https://download.copr.fedorainfracloud.org/results/jonathanspw/headscale/epel-$releasever-$basearch/',
                       gpgcheck: '1',
                       gpgkey: 'https://download.copr.fedorainfracloud.org/results/jonathanspw/headscale/pubkey.gpg')
@@ -352,18 +356,19 @@ describe 'headscale' do
 
       case os_facts[:os]['family']
       when 'Debian'
-        it 'installs the official .deb by default' do
-          expect(subject).to contain_archive('/var/tmp/headscale_0.29.3_linux_amd64.deb')
-            .with(source: 'https://github.com/juanfont/headscale/releases/download/v0.29.3/headscale_0.29.3_linux_amd64.deb',
-                  checksum_type: 'none', extract: false,
+        it 'installs the official .deb by default, checked against the release\'s SHA-256' do
+          is_expected.to contain_archive('/var/tmp/headscale_0.29.8_linux_amd64.deb')
+            .with(source: 'https://github.com/juanfont/headscale/releases/download/v0.29.8/headscale_0.29.8_linux_amd64.deb',
+                  checksum: '11033dcbf681ff0d143fa1f4f9360ac69fe87d52e09228d4bd51c5d68577be50',
+                  checksum_type: 'sha256', extract: false,
                   download_options: ['--retry', '3', '--retry-delay', '5'])
-          expect(subject).to contain_package('headscale')
-            .with(ensure: 'latest', provider: 'dpkg', source: '/var/tmp/headscale_0.29.3_linux_amd64.deb')
-            .that_requires('Archive[/var/tmp/headscale_0.29.3_linux_amd64.deb]')
+          is_expected.to contain_package('headscale')
+            .with(ensure: 'latest', provider: 'dpkg', source: '/var/tmp/headscale_0.29.8_linux_amd64.deb')
+            .that_requires('Archive[/var/tmp/headscale_0.29.8_linux_amd64.deb]')
         end
 
         it { is_expected.not_to contain_user('headscale') }
-        it { is_expected.not_to contain_archive('/opt/headscale/headscale_0.29.3_linux_amd64') }
+        it { is_expected.not_to contain_archive('/opt/headscale/headscale_0.29.8_linux_amd64') }
         it { is_expected.not_to contain_file('/etc/systemd/system/headscale.service') }
         it { is_expected.to contain_file('/etc/systemd/system/headscale.service.d/puppet.conf') }
         it { is_expected.to contain_file('/var/lib/headscale').that_requires('Package[headscale]') }
@@ -375,26 +380,33 @@ describe 'headscale' do
           it { is_expected.to contain_package('headscale').with_source('/var/tmp/headscale_0.30.0_linux_amd64.deb') }
         end
 
+        context 'with release_checksums for another version' do
+          let(:params) { { version: '0.30.0', release_checksums: { '0.30.0' => { 'headscale_0.30.0_linux_amd64.deb' => 'c' * 64 } } } }
+
+          it { is_expected.to contain_archive('/var/tmp/headscale_0.30.0_linux_amd64.deb').with(checksum: 'c' * 64, checksum_type: 'sha256') }
+        end
+
         context 'with download_checksum' do
           let(:params) { { download_checksum: 'b' * 64 } }
 
-          it { is_expected.to contain_archive('/var/tmp/headscale_0.29.3_linux_amd64.deb').with(checksum: 'b' * 64, checksum_type: 'sha256') }
+          it { is_expected.to contain_archive('/var/tmp/headscale_0.29.8_linux_amd64.deb').with(checksum: 'b' * 64, checksum_type: 'sha256') }
         end
 
         context 'when on aarch64' do
           let(:facts) { os_facts.merge(os: os_facts[:os].merge('architecture' => 'aarch64')) }
 
           it do
-            expect(subject).to contain_archive('/var/tmp/headscale_0.29.3_linux_arm64.deb')
-              .with_source('https://github.com/juanfont/headscale/releases/download/v0.29.3/headscale_0.29.3_linux_arm64.deb')
+            is_expected.to contain_archive('/var/tmp/headscale_0.29.8_linux_arm64.deb')
+              .with(source: 'https://github.com/juanfont/headscale/releases/download/v0.29.8/headscale_0.29.8_linux_arm64.deb',
+                    checksum: '9b81f14bd06486b2dc4b9eb3ef05e6df693cb6c0cbcf052fa09a1e05fd458b3d')
           end
         end
       when 'RedHat'
         it 'installs the release binary by default' do
-          expect(subject).to contain_archive('/opt/headscale/headscale_0.29.3_linux_amd64')
-          expect(subject).to contain_file('/usr/bin/headscale').with_ensure('link')
-          expect(subject).to contain_user('headscale')
-          expect(subject).to contain_file('/etc/systemd/system/headscale.service')
+          is_expected.to contain_archive('/opt/headscale/headscale_0.29.8_linux_amd64')
+          is_expected.to contain_file('/usr/bin/headscale').with_ensure('link')
+          is_expected.to contain_user('headscale')
+          is_expected.to contain_file('/etc/systemd/system/headscale.service')
         end
 
         it { is_expected.not_to contain_package('headscale') }
@@ -406,9 +418,9 @@ describe 'headscale' do
         end
       when 'Archlinux'
         it 'installs the distribution package by default' do
-          expect(subject).to contain_package('headscale').with_ensure('installed')
-          expect(subject).not_to contain_user('headscale')
-          expect(subject).not_to contain_file('/etc/systemd/system/headscale.service')
+          is_expected.to contain_package('headscale').with_ensure('installed')
+          is_expected.not_to contain_user('headscale')
+          is_expected.not_to contain_file('/etc/systemd/system/headscale.service')
         end
       end
     end
