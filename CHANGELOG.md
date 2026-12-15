@@ -15,12 +15,19 @@ Forked from miharp-headscale 0.1.1 as freepenguins-headscale.
 - Puppet 7 support (`>= 7.0.0 < 9.0.0`); tested on Puppet 7.34 and 8.10.
 - `users`: headscale users to create if missing, with an optional
   display name and email.
+- `policy` with `policy_mode => 'database'`: loaded with
+  `headscale policy set` whenever it differs from the stored policy.
 - `release_checksums`: the official release files' SHA-256 by version,
   with headscale 0.29.8's in the module data, so downloads are verified by
   default.
 
 ### Changed
 
+- A policy headscale rejects no longer replaces the one in use. In file
+  mode the new policy file is checked with `headscale policy check`
+  against the running server before it's written (headscale kept the old
+  policy in memory after a bad SIGHUP reload, but the invalid file stayed
+  and would stop the next start).
 - headscale 0.29.8 is the default `version` (was 0.29.3).
 - PDK 3.4.0 scaffolding (pdk-templates 3.8.0) instead of voxpupuli-test;
   the Beaker acceptance suite and GitHub workflows are dropped.

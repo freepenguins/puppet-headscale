@@ -14,7 +14,7 @@
 
 * `headscale::config`: Renders config.yaml
 * `headscale::install`: Installs the headscale binary or package
-* `headscale::policy`: Renders the policy file and reloads headscale when it changes
+* `headscale::policy`: Renders the policy file and applies it without losing a working policy
 * `headscale::repo`: Manages the community COPR yum repository for headscale
 * `headscale::service`: Manages the headscale service
 * `headscale::users`: Creates headscale users that don't exist yet
@@ -601,8 +601,11 @@ Default value: `'text'`
 
 Data type: `Enum['file', 'database']`
 
-Where the policy is stored: 'file' (managed by this module from
-`policy`) or 'database' (managed with the headscale CLI).
+Where the policy is stored: 'file' (headscale reads the policy file
+written from `policy`) or 'database' (with `policy` set, the module
+loads it with `headscale policy set`; unset, the policy is left to the
+headscale CLI). Either way a policy headscale rejects doesn't replace
+the one in use, and the Puppet run reports the failure.
 
 Default value: `'file'`
 
@@ -612,8 +615,9 @@ Data type: `Optional[Variant[Hash[String[1], Data], String[1]]]`
 
 The policy to write to the policy file, as a hash rendered as JSON
 or a string written verbatim (HuJSON). When unset, no policy file is
-configured and headscale allows all traffic. Changes are applied by
-reloading the service.
+configured and headscale allows all traffic. In file mode changes are
+checked against the running server (`headscale policy check`) and
+applied by reloading the service.
 
 Default value: `undef`
 

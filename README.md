@@ -136,8 +136,21 @@ class { 'headscale':
 }
 ```
 
-Set `policy_mode => 'database'` to manage the policy with
-`headscale policy set` instead.
+A policy headscale rejects never replaces the one in use, and the run
+reports the failure:
+
+* `policy_mode => 'file'` (default): the new file is checked with
+  `headscale policy check` against the running server before it replaces
+  the old one, so a rejected policy leaves the file as it was. (On SIGHUP
+  headscale keeps its old policy in memory when the file is invalid, but
+  it wouldn't start again with that file.) On the first run, before the
+  service runs, there's no server to check against and the file is
+  written unchecked.
+* `policy_mode => 'database'`: the module writes the same file as the
+  source and loads it with `headscale policy set` whenever it differs from
+  `headscale policy get`; headscale keeps the stored policy when it
+  rejects the new one. Without `policy`, the database policy is left to
+  the headscale CLI.
 
 ### Users
 
@@ -254,6 +267,9 @@ except:
 * Puppet 7 (>= 7.0.0 < 9.0.0) is supported; puppetlabs-stdlib must be
   9.x.
 * `users` creates headscale users.
+* A policy headscale rejects no longer replaces the one in use: file mode
+  checks it with `headscale policy check` first, and database mode loads
+  `policy` with `headscale policy set`.
 * The default `version` is 0.29.8, and downloads are verified against
   the release's SHA-256 by default (`release_checksums`).
 

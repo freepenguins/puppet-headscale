@@ -185,13 +185,17 @@
 # @param log_format
 #   Log format: 'text' or 'json'.
 # @param policy_mode
-#   Where the policy is stored: 'file' (managed by this module from
-#   `policy`) or 'database' (managed with the headscale CLI).
+#   Where the policy is stored: 'file' (headscale reads the policy file
+#   written from `policy`) or 'database' (with `policy` set, the module
+#   loads it with `headscale policy set`; unset, the policy is left to the
+#   headscale CLI). Either way a policy headscale rejects doesn't replace
+#   the one in use, and the Puppet run reports the failure.
 # @param policy
 #   The policy to write to the policy file, as a hash rendered as JSON
 #   or a string written verbatim (HuJSON). When unset, no policy file is
-#   configured and headscale allows all traffic. Changes are applied by
-#   reloading the service.
+#   configured and headscale allows all traffic. In file mode changes are
+#   checked against the running server (`headscale policy check`) and
+#   applied by reloading the service.
 # @param dns_magic_dns
 #   Whether to enable MagicDNS.
 # @param dns_base_domain

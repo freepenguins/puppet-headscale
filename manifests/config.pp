@@ -20,8 +20,10 @@ class headscale::config {
     default => { 'postgres' => $headscale::database_postgres },
   }
 
-  $policy_path = $headscale::policy ? {
-    undef   => '',
+  # In database mode the policy lives in the database
+  # (headscale::policy loads it); the file is only the source.
+  $policy_path = ($headscale::policy =~ Undef or $headscale::policy_mode == 'database') ? {
+    true    => '',
     default => $policy_file,
   }
 

@@ -107,6 +107,12 @@ describe 'headscale' do
           expect(JSON.parse(content)).to eq('grants' => [{ 'src' => ['*'], 'dst' => ['*'], 'ip' => ['*'] }])
         end
 
+        it 'checks a new policy against the running server before it replaces the old one' do
+          is_expected.to contain_file('/etc/headscale/policy.hujson').with_validate_cmd(
+            %q(/bin/sh -c '! systemctl is-active --quiet headscale || /usr/bin/headscale -c /etc/headscale/config.yaml policy check -f "$1"' validate %),
+          )
+        end
+
         it 'reloads after the service, only an instance older than the policy file' do
           is_expected.to contain_exec('headscale-reload-policy')
             .with(command: 'systemctl reload headscale', provider: 'shell', refreshonly: true)
@@ -130,6 +136,28 @@ describe 'headscale' do
         let(:params) { { policy_mode: 'database' } }
 
         it { expect(headscale_config['policy']).to eq('mode' => 'database', 'path' => '') }
+        it { is_expected.not_to contain_file('/etc/headscale/policy.hujson') }
+        it { is_expected.not_to contain_exec('headscale-set-policy') }
+
+        context 'with a policy' do
+          let(:params) { super().merge(policy: { 'acls' => [{ 'action' => 'accept', 'src' => ['ops@'], 'dst' => ['*:*'] }] }) }
+
+          it { is_expected.to compile.with_all_deps }
+          it { expect(headscale_config['policy']).to eq('mode' => 'database', 'path' => '') }
+
+          it 'writes the source file without a server-side check or a reload' do
+            is_expected.to contain_file('/etc/headscale/policy.hujson').with(owner: 'root', group: 'headscale', mode: '0640', validate_cmd: nil)
+            is_expected.not_to contain_exec('headscale-reload-policy')
+          end
+
+          it 'loads it into the database when it differs from the stored policy' do
+            is_expected.to contain_exec('headscale-set-policy').with(
+              command: '/usr/bin/headscale -c /etc/headscale/config.yaml policy set -f /etc/headscale/policy.hujson',
+              unless: 'test "$(/usr/bin/headscale -c /etc/headscale/config.yaml policy get 2>/dev/null)" = "$(cat /etc/headscale/policy.hujson)"',
+              provider: 'shell', tries: 3, try_sleep: 5
+            ).that_requires(['File[/etc/headscale/policy.hujson]', 'Class[headscale::service]'])
+          end
+        end
       end
 
       context 'with override_options' do
